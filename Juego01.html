@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Descubriendo la Probabilidad y Combinatoria</title>
+    <style>
+        :root {
+            --primary-color: #4A90E2;
+            --hover-color: #357ABD;
+            --bg-color: #F4F7F6;
+            --text-color: #333333;
+            --correct-color: #28A745;
+            --incorrect-color: #DC3545;
+            --timer-color: #F5A623;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .game-container {
+            background-color: white;
+            max-width: 650px;
+            width: 100%;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            position: relative;
+        }
+
+        h1, h2 { color: var(--primary-color); }
+        .hidden { display: none !important; }
+
+        /* Timer */
+        .timer-container {
+            background-color: #FFF3E0;
+            color: #D84315;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 18px;
+            display: inline-block;
+            margin-bottom: 20px;
+            border: 2px solid var(--timer-color);
+            transition: all 0.3s;
+        }
+
+        .timer-warning {
+            background-color: #FFEBEE;
+            color: #C62828;
+            border-color: #C62828;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* Botones y Opciones */
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-top: 20px;
+        }
+
+        .btn:hover { background-color: var(--hover-color); }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .option-btn {
+            background-color: #EDF2F7;
+            border: 2px solid transparent;
+            padding: 15px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-color);
+            font-weight: 600;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: #E2E8F0;
+            border-color: var(--primary-color);
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        .option-correct {
+            background-color: var(--correct-color) !important;
+            color: white !important;
+        }
+
+        .option-incorrect {
+            background-color: var(--incorrect-color) !important;
+            color: white !important;
+        }
+
+        /* Panel de Retroalimentación */
+        .feedback-panel {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: left;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        .feedback-correct-bg { background-color: #D4EDDA; border-left: 5px solid var(--correct-color); color: #155724; }
+        .feedback-incorrect-bg { background-color: #F8D7DA; border-left: 5px solid var(--incorrect-color); color: #721C24; }
+        .feedback-timeout-bg { background-color: #FFF3CD; border-left: 5px solid #FFC107; color: #856404; }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 480px) {
+            .options-grid { grid-template-columns: 1fr; }
+            .stats { flex-direction: column; gap: 5px; text-align: left; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div id="start-screen">
+            <h1>Probabilidad y Combinatoria</h1>
+            <p>Pon a prueba tu intuición matemática. Analiza los casos y toma decisiones antes de que el tiempo se agote.</p>
+            <p><small>Nota: Las preguntas no se repetirán hasta que hayas completado todo el banco de ejercicios.</small></p>
+            <button class="btn" onclick="startGame()">¡Comenzar Juego!</button>
+        </div>
+
+        <div id="question-screen" class="hidden">
+            <div class="timer-container" id="timer-box">
+                ⏳ Tiempo: <span id="time-left">0</span>s
+            </div>
+            
+            <div class="stats">
+                <span id="topic-display">Tema: </span>
+                <span id="progress-display">Pregunta 1 / 6</span>
+            </div>
+            
+            <h2 id="question-text">Texto de la pregunta</h2>
+            
+            <div class="options-grid" id="options-container"></div>
+
+            <div id="feedback-panel" class="feedback-panel hidden">
+                <strong id="feedback-title"></strong>
+                <p id="feedback-text"></p>
+                <button class="btn" id="next-btn" onclick="nextQuestion()">Siguiente Pregunta</button>
+            </div>
+        </div>
+
+        <div id="end-screen" class="hidden">
+            <h1>¡Ronda Terminada!</h1>
+            <h2 id="final-score">Lograste X de 6 correctas</h2>
+            <p id="final-message"></p>
+            <p id="bank-status" style="font-size: 14px; color: #666; margin-top: 15px;"></p>
+            <button class="btn" onclick="prepareNewRound()">Jugar Nueva Ronda</button>
+        </div>
+    </div>
+
+    <script>
+        // Amplio Banco de Preguntas (18 preguntas)
+        const allQuestions = [
+            // PROBABILIDAD BÁSICA (30-45s)
+            { tema: "Probabilidad Básica", nivel: "Fácil", tiempo: 30, pregunta: "Si lanzas un dado estándar de 6 caras, ¿cuál es la probabilidad de obtener un número par?", opciones: ["1/6", "1/3", "1/2", "2/3"], correcta: "1/2", retroalimentacion: "Los números pares son 3 (2, 4 y 6). Hay 3 casos favorables de 6 posibles. 3/6 se simplifica a 1/2." },
+            { tema: "Probabilidad Básica", nivel: "Fácil", tiempo: 30, pregunta: "En una baraja francesa de 52 cartas, la mitad son rojas y la mitad negras. ¿Cuál es la probabilidad de sacar una carta roja al azar?", opciones: ["1/4", "1/2", "1/13", "1/52"], correcta: "1/2", retroalimentacion: "Como exactamente la mitad de la baraja es roja (26 cartas de corazones y diamantes), la probabilidad es 26/52, que equivale a 1/2." },
+            { tema: "Probabilidad Básica", nivel: "Fácil", tiempo: 45, pregunta: "Si eliges un día de la semana al azar, ¿cuál es la probabilidad de que empiece con la letra 'M'?", opciones: ["1/7", "2/7", "3/7", "1/2"], correcta: "2/7", retroalimentacion: "Los días que empiezan con M son Martes y Miércoles. Tienes 2 casos favorables sobre un total de 7 días." },
+            
+            // EVENTOS INDEPENDIENTES (45s)
+            { tema: "Eventos Independientes", nivel: "Fácil", tiempo: 45, pregunta: "Lanzas una moneda y un dado. ¿Cuál es la probabilidad de obtener 'Cara' y un número '4'?", opciones: ["1/2", "1/6", "1/12", "1/8"], correcta: "1/12", retroalimentacion: "Son eventos independientes. La probabilidad de Cara es 1/2 y del 4 es 1/6. Se multiplican: (1/2) * (1/6) = 1/12." },
+            { tema: "Eventos Independientes", nivel: "Medio", tiempo: 45, pregunta: "Si lanzas dos monedas al aire, ¿cuál es la probabilidad de obtener dos 'Cruces'?", opciones: ["1/2", "1/4", "1/3", "1/8"], correcta: "1/4", retroalimentacion: "El resultado de la primera moneda no afecta a la segunda. Probabilidad Cruz (1/2) * Probabilidad Cruz (1/2) = 1/4." },
+            { tema: "Eventos Independientes", nivel: "Medio", tiempo: 45, pregunta: "Una urna tiene 3 bolas rojas y 1 azul. Sacas una bola, LA DEVUELVES y sacas otra. ¿Probabilidad de sacar dos rojas?", opciones: ["9/16", "3/4", "1/2", "6/16"], correcta: "9/16", retroalimentacion: "Como hay reposición, la probabilidad no cambia. Primera bola roja: 3/4. Segunda bola roja: 3/4. Multiplicamos: (3/4) * (3/4) = 9/16." },
+
+            // EVENTOS DEPENDIENTES (60s)
+            { tema: "Eventos Dependientes", nivel: "Medio", tiempo: 60, pregunta: "Tienes 3 bolas rojas y 2 azules. Sacas una roja y NO la devuelves. ¿Probabilidad de sacar OTRA roja en tu segundo intento?", opciones: ["3/5", "1/2", "2/5", "1/4"], correcta: "1/2", retroalimentacion: "Al no devolver la bola, quedan 4 bolas en total y solo 2 son rojas. La nueva probabilidad es 2/4, que se simplifica a 1/2." },
+            { tema: "Eventos Dependientes", nivel: "Difícil", tiempo: 60, pregunta: "De una caja con 4 chocolates blancos y 6 oscuros, comes uno blanco. ¿Cuál es la probabilidad de que el siguiente que saques también sea blanco?", opciones: ["4/10", "3/10", "3/9", "4/9"], correcta: "3/9", retroalimentacion: "Inicialmente había 10. Al comer 1 blanco, quedan 9 chocolates en total, y de ellos 3 son blancos. La probabilidad es 3/9 (o 1/3)." },
+            { tema: "Eventos Dependientes", nivel: "Difícil", tiempo: 60, pregunta: "En una clase de 10 alumnos, 6 son chicas. Si eligen a un representante al azar y luego a un sub-representante, ¿probabilidad de que ambos sean chicas?", opciones: ["36/100", "6/10", "30/90", "1/2"], correcta: "30/90", retroalimentacion: "Primera chica: 6/10. Segunda chica (ya elegida la primera): 5/9. Multiplicamos: (6/10) * (5/9) = 30/90 (que es 1/3)." },
+
+            // PRINCIPIO MULTIPLICATIVO (45-60s)
+            { tema: "Principio Multiplicativo", nivel: "Medio", tiempo: 60, pregunta: "En una tienda puedes armar tu combo eligiendo entre 3 bebidas, 4 sándwiches y 2 postres. ¿Cuántos combos distintos puedes armar?", opciones: ["9", "12", "24", "18"], correcta: "24", retroalimentacion: "Multiplicamos las opciones de cada categoría: 3 bebidas * 4 sándwiches * 2 postres = 24 combinaciones." },
+            { tema: "Principio Multiplicativo", nivel: "Medio", tiempo: 45, pregunta: "Para vestirte tienes 5 camisas diferentes y 3 pantalones distintos. ¿De cuántas formas diferentes puedes combinar estas prendas?", opciones: ["8", "15", "10", "53"], correcta: "15", retroalimentacion: "Por cada una de las 5 camisas, puedes elegir 3 pantalones. Multiplicamos: 5 * 3 = 15 formas de vestir." },
+            { tema: "Principio Multiplicativo", nivel: "Medio", tiempo: 60, pregunta: "Para viajar de la ciudad A a la B hay 3 rutas, y de la B a la C hay 4 rutas. ¿Cuántas formas hay de viajar de A hasta C pasando por B?", opciones: ["7", "12", "8", "6"], correcta: "12", retroalimentacion: "Al ser un proceso secuencial, multiplicamos los caminos disponibles: 3 rutas (A-B) * 4 rutas (B-C) = 12 trayectos posibles." },
+
+            // PERMUTACIONES (90s)
+            { tema: "Permutaciones", nivel: "Difícil", tiempo: 90, pregunta: "¿De cuántas formas diferentes pueden sentarse 4 amigos en una fila de 4 sillas?", opciones: ["4", "16", "24", "12"], correcta: "24", retroalimentacion: "El orden importa y participan todos. Es una permutación de 4 elementos (4!). Calculamos 4 * 3 * 2 * 1 = 24 formas." },
+            { tema: "Permutaciones", nivel: "Difícil", tiempo: 90, pregunta: "¿Cuántas palabras distintas (con o sin sentido) se pueden formar con las letras de la palabra 'SOL'?", opciones: ["3", "6", "9", "12"], correcta: "6", retroalimentacion: "Son 3 letras distintas y el orden altera la palabra formada. Es 3! (3 factorial). 3 * 2 * 1 = 6 palabras (SOL, SLO, OSL, OLS, LSO, LOS)." },
+            { tema: "Permutaciones", nivel: "Difícil", tiempo: 90, pregunta: "En una carrera de 5 caballos, ¿de cuántas formas diferentes pueden quedar los 3 primeros lugares (oro, plata, bronce)?", opciones: ["15", "125", "60", "20"], correcta: "60", retroalimentacion: "El orden importa porque los premios son distintos. Para el 1ro hay 5 opciones, para el 2do hay 4, y para el 3ro hay 3. 5 * 4 * 3 = 60." },
+
+            // COMBINACIONES (90s)
+            { tema: "Combinaciones", nivel: "Difícil", tiempo: 90, pregunta: "De un grupo de 5 estudiantes, el profesor debe elegir a 2 para formar un comité. ¿Cuántos comités diferentes se pueden formar?", opciones: ["10", "20", "5", "15"], correcta: "10", retroalimentacion: "El orden NO importa. Usamos la fórmula: 5! / (2! * (5-2)!). Esto es (5*4) / (2*1) = 10 comités." },
+            { tema: "Combinaciones", nivel: "Difícil", tiempo: 90, pregunta: "En una pizzería ofrecen 6 ingredientes adicionales, pero la oferta solo te permite elegir 3. ¿Cuántas pizzas diferentes puedes pedir?", opciones: ["18", "120", "20", "9"], correcta: "20", retroalimentacion: "El orden de los ingredientes en la pizza no altera el producto. Combinación de 6 en 3: (6*5*4) / (3*2*1) = 20 pizzas distintas." },
+            { tema: "Combinaciones", nivel: "Difícil", tiempo: 90, pregunta: "Si 4 amigos se encuentran en una fiesta y todos se dan un apretón de manos entre sí, ¿cuántos apretones de manos hubo en total?", opciones: ["12", "6", "8", "16"], correcta: "6", retroalimentacion: "Un apretón de manos requiere 2 personas y el orden no importa (A saluda a B es lo mismo que B saluda a A). Combinación de 4 en 2: (4*3) / 2 = 6." }
+        ];
+
+        // Estado dinámico del juego
+        let availableQuestions = [...allQuestions];
+        let currentRoundQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let timerInterval;
+        let timeLeft = 0;
+
+        // Referencias al DOM
+        const startScreen = document.getElementById('start-screen');
+        const questionScreen = document.getElementById('question-screen');
+        const endScreen = document.getElementById('end-screen');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackPanel = document.getElementById('feedback-panel');
+        const nextBtn = document.getElementById('next-btn');
+        const timerBox = document.getElementById('timer-box');
+        const timeLeftSpan = document.getElementById('time-left');
+
+        // Función para mezclar aleatoriamente el array (Fisher-Yates)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function prepareNewRound() {
+            // Si hay menos de 6 preguntas disponibles, reiniciamos el banco
+            if (availableQuestions.length < 6) {
+                availableQuestions = [...allQuestions];
+            }
+            
+            shuffleArray(availableQuestions);
+            currentRoundQuestions = availableQuestions.splice(0, 6); // Tomamos 6 y las quitamos del banco
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            
+            endScreen.classList.add('hidden');
+            startGame();
+        }
+
+        function startGame() {
+            if (currentRoundQuestions.length === 0) {
+                prepareNewRound();
+                return;
+            }
+            startScreen.classList.add('hidden');
+            questionScreen.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function startTimer(seconds) {
+            clearInterval(timerInterval);
+            timeLeft = seconds;
+            updateTimerDisplay();
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            timeLeftSpan.textContent = timeLeft;
+            if (timeLeft <= 10) {
+                timerBox.classList.add('timer-warning');
+            } else {
+                timerBox.classList.remove('timer-warning');
+            }
+        }
+
+        function handleTimeout() {
+            const currentQ = currentRoundQuestions[currentQuestionIndex];
+            const allButtons = document.querySelectorAll('.option-btn');
+            
+            // Marcar solo la correcta y bloquear todo
+            allButtons.forEach(btn => {
+                btn.disabled = true;
+                if (btn.textContent === currentQ.correcta) {
+                    btn.classList.add('option-correct');
+                }
+            });
+
+            const feedbackTitle = document.getElementById('feedback-title');
+            feedbackTitle.textContent = "¡Se acabó el tiempo! ⏰";
+            feedbackPanel.className = 'feedback-panel feedback-timeout-bg';
+            
+            document.getElementById('feedback-text').textContent = currentQ.retroalimentacion;
+            feedbackPanel.classList.remove('hidden');
+
+            checkIfLastQuestion();
+        }
+
+        function loadQuestion() {
+            feedbackPanel.classList.add('hidden');
+            feedbackPanel.className = 'feedback-panel hidden'; 
+            optionsContainer.innerHTML = '';
+            
+            const currentQ = currentRoundQuestions[currentQuestionIndex];
+            
+            document.getElementById('topic-display').textContent = `Tema: ${currentQ.tema}`;
+            document.getElementById('progress-display').textContent = `Pregunta ${currentQuestionIndex + 1} / 6`;
+            document.getElementById('question-text').textContent = currentQ.pregunta;
+
+            // Mezclamos las opciones para que no estén siempre en el mismo lugar
+            let shuffledOptions = [...currentQ.opciones];
+            shuffleArray(shuffledOptions);
+
+            shuffledOptions.forEach(opcion => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opcion;
+                btn.onclick = () => checkAnswer(opcion, btn, currentQ);
+                optionsContainer.appendChild(btn);
+            });
+
+            startTimer(currentQ.tiempo);
+        }
+
+        function checkAnswer(selectedOption, selectedBtn, questionData) {
+            clearInterval(timerInterval); // Detener el reloj
+            
+            const isCorrect = selectedOption === questionData.correcta;
+            const allButtons = document.querySelectorAll('.option-btn');
+
+            allButtons.forEach(btn => {
+                btn.disabled = true;
+                if (btn.textContent === questionData.correcta) {
+                    btn.classList.add('option-correct');
+                } else if (btn === selectedBtn && !isCorrect) {
+                    btn.classList.add('option-incorrect');
+                }
+            });
+
+            const feedbackTitle = document.getElementById('feedback-title');
+            
+            if (isCorrect) {
+                score++;
+                feedbackTitle.textContent = "¡Correcto! 🎉";
+                feedbackPanel.className = 'feedback-panel feedback-correct-bg';
+            } else {
+                feedbackTitle.textContent = "Respuesta Incorrecta 💡";
+                feedbackPanel.className = 'feedback-panel feedback-incorrect-bg';
+            }
+
+            document.getElementById('feedback-text').textContent = questionData.retroalimentacion;
+            feedbackPanel.classList.remove('hidden');
+
+            checkIfLastQuestion();
+        }
+
+        function checkIfLastQuestion() {
+            if (currentQuestionIndex === currentRoundQuestions.length - 1) {
+                nextBtn.textContent = "Ver Resultados Finales";
+            } else {
+                nextBtn.textContent = "Siguiente Pregunta";
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < currentRoundQuestions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            questionScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            
+            document.getElementById('final-score').textContent = `Lograste ${score} de 6 respuestas correctas`;
+            
+            let msg = "";
+            if (score === 6) msg = "¡Excelente! Tienes un dominio perfecto de los conceptos bajo presión.";
+            else if (score >= 3) msg = "¡Buen trabajo! Vas dominando las probabilidades y la lógica matemática.";
+            else msg = "¡No te rindas! La práctica hace al maestro, especialmente manejando el tiempo.";
+            
+            document.getElementById('final-message').textContent = msg;
+            document.getElementById('bank-status').textContent = `Preguntas restantes en el banco sin repetir: ${availableQuestions.length}`;
+        }
+    </script>
+</body>
+</html>
